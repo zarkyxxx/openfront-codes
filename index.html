@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codes OpenFront – la classe</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a222c;
+    --panel2: #222c38;
+    --text: #e6edf3;
+    --muted: #8b98a5;
+    --accent: #3fb950;
+    --accent2: #2f81f7;
+    --danger: #f85149;
+    --border: #30363d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .95rem; }
+  .banner {
+    background: #3d2e00; border: 1px solid #9e6a03; color: #f2cc60;
+    padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: .9rem;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; margin-bottom: 20px;
+  }
+  .card h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 160px; }
+  label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+  input {
+    width: 100%; padding: 10px 12px; font-size: 1rem;
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; outline: none;
+  }
+  input:focus { border-color: var(--accent2); }
+  .field { margin-bottom: 10px; }
+  button {
+    cursor: pointer; border: none; border-radius: 8px;
+    padding: 10px 16px; font-size: .95rem; font-weight: 600;
+  }
+  .btn-main { background: var(--accent); color: #04140a; width: 100%; padding: 12px; font-size: 1.05rem; }
+  .btn-main:disabled { opacity: .5; cursor: default; }
+  .btn-join { background: var(--accent2); color: #fff; }
+  .btn-copy { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  .btn-del { background: transparent; color: var(--muted); padding: 6px 8px; }
+  .btn-del:hover { color: var(--danger); }
+  .err { color: var(--danger); font-size: .85rem; min-height: 1.2em; margin: 6px 0 0; }
+  .list-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .status { font-size: .8rem; color: var(--muted); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 5px; }
+  .dot.on { background: var(--accent); }
+  .game {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .game.new { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .game.old { opacity: .55; }
+  .info { flex: 1 1 220px; min-width: 0; }
+  .code { font-family: ui-monospace, Consolas, monospace; font-size: 1.25rem; font-weight: 700; letter-spacing: 1px; word-break: break-all; }
+  .meta { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+  .note { font-size: .9rem; margin-top: 4px; }
+  .actions { display: flex; gap: 8px; align-items: center; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #04140a; padding: 10px 18px; border-radius: 8px;
+    font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  footer { color: var(--muted); font-size: .8rem; text-align: center; margin-top: 30px; }
+  footer label { display: inline; font-size: .8rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⚔️ Codes OpenFront</h1>
+  <p class="sub">Tu crées une partie privée ? Colle le code ici. Tu veux jouer ? Clique sur « Rejoindre ».</p>
+
+  <div id="demoBanner" class="banner" hidden>
+    Mode démo : la base de données n'est pas encore configurée, les codes ne sont visibles que sur ce PC.
+    Voir le fichier README pour la configurer (5 minutes).
+  </div>
+
+  <div class="card">
+    <h2>Partager une partie</h2>
+    <form id="form" autocomplete="off">
+      <div class="field">
+        <label for="code">Code ou lien de la partie</label>
+        <input id="code" placeholder="ex : Ab3dE9xY ou https://openfront.io/#join=..." maxlength="200" required>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="name">Ton pseudo</label>
+          <input id="name" placeholder="ex : Lucas" maxlength="30">
+        </div>
+        <div class="field">
+          <label for="note">Infos (optionnel)</label>
+          <input id="note" placeholder="ex : carte Europe, équipes" maxlength="60">
+        </div>
+      </div>
+      <button class="btn-main" id="send" type="submit">Publier le code</button>
+      <p class="err" id="err"></p>
+    </form>
+  </div>
+
+  <div class="list-head">
+    <h2 style="font-size:1.05rem;margin:0">Parties récentes</h2>
+    <span class="status"><span class="dot" id="dot"></span><span id="statusText">connexion…</span></span>
+  </div>
+  <div id="list"><div class="empty">Chargement…</div></div>
+
+  <footer>
+    Les parties de plus de 2 heures sont masquées. ·
+    <label><input type="checkbox" id="sound" style="width:auto;vertical-align:middle"> Son quand une partie arrive</label>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  CONFIGURATION : colle ici l'URL de ta Realtime Database Firebase
+//  (ex : "https://openfront-classe-default-rtdb.europe-west1.firebasedatabase.app")
+//  Laisse vide pour le mode démo (local seulement).
+// ============================================================
+const FIREBASE_URL = "https://openfront-classe-default-rtdb.europe-west1.firebasedatabase.app";
+
+const OPENFRONT = "https://openfront.io";
+const MAX_AGE_MS = 2 * 60 * 60 * 1000;   // on masque après 2 h
+const OLD_MS = 30 * 60 * 1000;           // grisé après 30 min
+const LIMIT = 30;
+
+const DB = FIREBASE_URL.replace(/\/+$/, "");
+const DEMO = !DB;
+const $ = (id) => document.getElementById(id);
+
+let games = [];
+let knownIds = null;      // ids déjà vus (pour détecter les nouvelles parties)
+let unseen = 0;
+const mine = new Set(JSON.parse(localStorage.getItem("of_mine") || "[]"));
+
+// ---------- utilitaires ----------
+function parseInput(raw) {
+  const s = raw.trim();
+  if (!s) return null;
+  // lien complet
+  if (/^https?:\/\//i.test(s)) {
+    let url;
+    try { url = new URL(s); } catch { return null; }
+    if (!/(^|\.)openfront\.io$/i.test(url.hostname)) return { error: "Ce lien n'est pas un lien openfront.io" };
+    const m = s.match(/join[=\/]([A-Za-z0-9_-]+)/i);
+    return { code: m ? m[1] : s, link: s };
+  }
+  // code seul
+  if (/^[A-Za-z0-9_-]{3,40}$/.test(s)) return { code: s, link: OPENFRONT + "/#join=" + s };
+  return { error: "Code invalide (lettres et chiffres uniquement)" };
+}
+
+function ago(t) {
+  const s = Math.max(0, Math.floor((Date.now() - t) / 1000));
+  if (s < 60) return "à l'instant";
+  const m = Math.floor(s / 60);
+  if (m < 60) return "il y a " + m + " min";
+  return "il y a " + Math.floor(m / 60) + " h " + (m % 60) + " min";
+}
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 1600);
+}
+
+function setStatus(ok, text) {
+  $("dot").classList.toggle("on", ok);
+  $("statusText").textContent = text;
+}
+
+function beep() {
+  if (!$("sound").checked) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880; g.gain.value = 0.08;
+    o.start(); o.stop(ctx.currentTime + 0.15);
+  } catch {}
+}
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+  toast("Code copié !");
+}
+
+// ---------- accès aux données ----------
+async function apiList() {
+  if (DEMO) return JSON.parse(localStorage.getItem("of_demo") || "{}");
+  const r = await fetch(DB + '/games.json?orderBy="$key"&limitToLast=' + LIMIT, { cache: "no-store" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return (await r.json()) || {};
+}
+
+async function apiAdd(entry) {
+  if (DEMO) {
+    const all = JSON.parse(localStorage.getItem("of_demo") || "{}");
+    const id = "d" + Date.now();
+    all[id] = { ...entry, t: Date.now() };
+    localStorage.setItem("of_demo", JSON.stringify(all));
+    return id;
+  }
+  const r = await fetch(DB + "/games.json", {
+    method: "POST",
+    body: JSON.stringify({ ...entry, t: { ".sv": "timestamp" } }),
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return (await r.json()).name;
+}
+
+async function apiDelete(id) {
+  if (DEMO) {
+    const all = JSON.parse(localStorage.getItem("of_demo") || "{}");
+    delete all[id];
+    localStorage.setItem("of_demo", JSON.stringify(all));
+    return;
+  }
+  const r = await fetch(DB + "/games/" + encodeURIComponent(id) + ".json", { method: "DELETE" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+}
+
+// ---------- affichage ----------
+function render() {
+  const list = $("list");
+  const now = Date.now();
+  const visible = games.filter(g => now - g.t < MAX_AGE_MS);
+  list.innerHTML = "";
+  if (!visible.length) {
+    list.innerHTML = '<div class="empty">Aucune partie pour l\'instant.<br>Crée une partie privée sur OpenFront et colle le code ici !</div>';
+    return;
+  }
+  for (const g of visible) {
+    const div = document.createElement("div");
+    div.className = "game" + (now - g.t < 60000 ? " new" : "") + (now - g.t > OLD_MS ? " old" : "");
+
+    const info = document.createElement("div");
+    info.className = "info";
+    const code = document.createElement("div");
+    code.className = "code"; code.textContent = g.code;
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = (g.name ? g.name + " · " : "") + ago(g.t);
+    info.append(code, meta);
+    if (g.note) {
+      const note = document.createElement("div");
+      note.className = "note"; note.textContent = g.note;
+      info.append(note);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const join = document.createElement("button");
+    join.className = "btn-join"; join.textContent = "Rejoindre";
+    join.onclick = () => window.open(g.link || OPENFRONT + "/#join=" + g.code, "_blank", "noopener");
+    const cp = document.createElement("button");
+    cp.className = "btn-copy"; cp.textContent = "Copier";
+    cp.onclick = () => copy(g.code);
+    actions.append(join, cp);
+    if (mine.has(g.id)) {
+      const del = document.createElement("button");
+      del.className = "btn-del"; del.title = "Supprimer"; del.textContent = "✕";
+      del.onclick = async () => {
+        try { await apiDelete(g.id); mine.delete(g.id); saveMine(); refresh(); }
+        catch { toast("Erreur de suppression"); }
+      };
+      actions.append(del);
+    }
+    div.append(info, actions);
+    list.append(div);
+  }
+}
+
+function saveMine() { localStorage.setItem("of_mine", JSON.stringify([...mine])); }
+
+async function refresh() {
+  try {
+    const data = await apiList();
+    games = Object.entries(data)
+      .filter(([, v]) => v && typeof v.code === "string" && typeof v.t === "number")
+      .map(([id, v]) => ({ id, ...v }))
+      .sort((a, b) => b.t - a.t);
+
+    // détection des nouvelles parties
+    const ids = new Set(games.map(g => g.id));
+    if (knownIds) {
+      const fresh = games.filter(g => !knownIds.has(g.id) && !mine.has(g.id));
+      if (fresh.length) {
+        beep();
+        if (document.hidden) { unseen += fresh.length; document.title = "(" + unseen + ") Nouvelle partie !"; }
+      }
+    }
+    knownIds = ids;
+    setStatus(true, DEMO ? "mode démo" : "en direct");
+    render();
+  } catch (e) {
+    setStatus(false, "hors ligne – nouvel essai…");
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { unseen = 0; document.title = "Codes OpenFront – la classe"; }
+});
+
+// ---------- formulaire ----------
+$("name").value = localStorage.getItem("of_name") || "";
+$("sound").checked = localStorage.getItem("of_sound") === "1";
+$("sound").onchange = () => localStorage.setItem("of_sound", $("sound").checked ? "1" : "0");
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("err").textContent = "";
+  const parsed = parseInput($("code").value);
+  if (!parsed) { $("err").textContent = "Colle un code ou un lien"; return; }
+  if (parsed.error) { $("err").textContent = parsed.error; return; }
+  const name = $("name").value.trim().slice(0, 30);
+  const note = $("note").value.trim().slice(0, 60);
+  localStorage.setItem("of_name", name);
+
+  $("send").disabled = true;
+  try {
+    const entry = { code: parsed.code.slice(0, 200), link: parsed.link.slice(0, 200) };
+    if (name) entry.name = name;
+    if (note) entry.note = note;
+    const id = await apiAdd(entry);
+    mine.add(id); saveMine();
+    $("code").value = ""; $("note").value = "";
+    toast("Partie publiée !");
+    refresh();
+  } catch {
+    $("err").textContent = "Impossible de publier (connexion ou base de données mal configurée).";
+  } finally {
+    $("send").disabled = false;
+  }
+});
+
+// ---------- démarrage ----------
+if (DEMO) $("demoBanner").hidden = false;
+refresh();
+
+// Temps réel via Firebase (EventSource). Si le réseau du lycée le bloque,
+// la page se met quand même à jour toute seule toutes les 10 secondes.
+if (!DEMO && window.EventSource) {
+  try {
+    const es = new EventSource(DB + '/games.json?orderBy="$key"&limitToLast=1');
+    let t;
+    const onChange = () => { clearTimeout(t); t = setTimeout(refresh, 200); };
+    es.addEventListener("put", onChange);
+    es.addEventListener("patch", onChange);
+  } catch {}
+}
+setInterval(refresh, 10000);
+setInterval(render, 30000);   // met à jour « il y a X min »
+</script>
+</body>
+</html>
